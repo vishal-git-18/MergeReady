@@ -1,0 +1,28 @@
+# Tech inventory
+
+Rule: a feature does not start until every technology it needs has status **Verified**.
+
+Status values: `Unverified`, `Verified`, `Failed (using fallback)`.
+"Familiar?" is for you to fill in: `yes`, `some`, `no`. Anything `some` or `no` gets a short walkthrough before we use it.
+
+| Tech | Used for | Phase | Familiar? | Access check | Status | Fallback |
+|---|---|---|---|---|---|---|
+| Python 3.10+ | Everything | 1 | ? | `python --version` works (3.10.11 found) | Verified | `uv` can install a newer Python |
+| uv | Project and dependency management | 1 | ? | `uv --version` works (0.11.26 found) | Verified | pip + venv |
+| MySQL 8 | Storage (required, only database available) | 1 | ? | Can connect and create a table | Unverified | None, it's a requirement |
+| Docker | Running MySQL (and later the worker) locally | 1 | ? | `docker --version` works (29.9.2 found); still need to run a MySQL container | Unverified | Install MySQL directly on Windows |
+| GitHub App | Auth, reading PRs, creating Check Runs | 1 | ? | App registered on personal account, private key generated, installed on a test repo | Unverified | Personal access token (polling only, no Check Runs) |
+| GitHub REST API | Listing repos and PRs, reading diffs | 1 | ? | Fetch an installation token, then list PRs from the test repo | Unverified | None |
+| httpx (async) | HTTP client for the GitHub API | 1 | ? | Installed and one real call made | Unverified | requests (sync) |
+| pydantic-settings | Config from environment variables | 1 | ? | Installed and loads a `.env` | Unverified | Plain `os.environ` |
+| SQLAlchemy + Alembic | DB access and migrations | 1 | ? | Migration runs against local MySQL | Unverified | Raw SQL files with a PyMySQL/aiomysql driver |
+| pytest | Tests | 1 | ? | Runs one test | Unverified | unittest |
+| Redis | Job queue | 4 | ? | Not needed until Phase 4 | Not needed yet | Decide in Phase 4: MySQL-backed queue |
+| Static analyzers (ruff, bandit, eslint, semgrep, gitleaks) | Phase 3 findings | 3 | ? | Check each is installable on Windows/Docker | Not needed yet | Drop or swap per tool |
+| LLM API (Anthropic) | Phase 4 review passes | 4 | ? | API key obtained and one call made | Not needed yet | Decide in Phase 4 |
+| tree-sitter | Code context for LLM | 4 | ? | Not needed until Phase 4 | Not needed yet | Send whole changed files |
+
+## Open decisions
+
+- Redis is dropped from Phase 1. Nothing in Phase 1 needs a queue.
+- Phase 1 is a single polling process plus MySQL. The `worker` container from the original plan is not needed yet.

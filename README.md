@@ -1,1 +1,31 @@
 # MergeReady
+
+An automated pull request reviewer. It polls GitHub for open PRs, reads the diff, runs static analysis and LLM review, and posts findings back to the PR as a Check Run and inline comments.
+
+## Goals
+
+- Detect open PRs on repos where the GitHub App is installed, and detect new pushes.
+- Review only what changed, and report findings on the changed lines.
+- Run with outbound calls only: polling, no webhooks, no public endpoint.
+
+## Non-goals (for now)
+
+- Webhooks or any inbound network access.
+- Auto-fixing or auto-merging.
+- Databases other than MySQL.
+
+## How we build it
+
+- One small feature at a time, not a whole phase at once.
+- Only technologies we understand and have chosen on purpose.
+- Before starting a feature, verify access to everything it needs (see [docs/TECH.md](docs/TECH.md)). If access fails, we switch to the fallback listed there.
+- Docs are updated in the same change as the code.
+
+## Docs
+
+- [docs/ROADMAP.md](docs/ROADMAP.md): phases broken into small features, with a "done when" check for each.
+- [docs/TECH.md](docs/TECH.md): each technology, why it's used, access status, and fallback.
+
+## Status
+
+Planning. No code yet. See the roadmap for the current feature.
