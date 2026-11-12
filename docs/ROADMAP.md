@@ -49,5 +49,6 @@ To be broken down later.
 
 | Feature | Status |
 |---|---|
-| 1.0 | Not started (next) |
-| 1.1 to 1.12 | Not started |
+| 1.0 | Done (App ID, client ID and .pem obtained; installation on test repo to be confirmed by 1.4) |
+| 1.1 | Not started (next) |
+| 1.2 to 1.12 | Not started |
