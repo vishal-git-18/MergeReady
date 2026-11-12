@@ -218,3 +218,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# GitHub App private keys and local secrets
+*.pem
+secrets/
