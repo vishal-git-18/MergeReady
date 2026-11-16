@@ -1,0 +1,18 @@
+[project]
+name = "mergeready"
+version = "0.1.0"
+description = "Automated pull request reviewer that polls GitHub"
+authors = [
+    { name = "VR5233", email = "VR5233@zebra.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic-settings>=2.16.2",
+]
+
+[project.scripts]
+mergeready = "mergeready.main:main"
+
+[build-system]
+requires = ["uv_build>=0.11.26,<0.12.0"]
+build-backend = "uv_build"

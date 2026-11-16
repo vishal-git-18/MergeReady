@@ -28,4 +28,12 @@ An automated pull request reviewer. It polls GitHub for open PRs, reads the diff
 
 ## Status
 
-Planning. No code yet. See the roadmap for the current feature.
+Early development. Phase 1 in progress; see the roadmap for the current feature.
+
+## Setup
+
+```
+uv sync
+cp .env.example .env   # then fill in GITHUB_APP_ID and place your .pem at the path given
+uv run mergeready
+```
