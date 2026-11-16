@@ -14,6 +14,12 @@ class Settings(BaseSettings):
     poll_interval_seconds: int = Field(default=60, ge=1)
     log_level: str = "INFO"
 
+    mysql_host: str = "127.0.0.1"
+    mysql_port: int = 3307
+    mysql_database: str = "mergeready"
+    mysql_user: str = "mergeready_admin"
+    mysql_password: str
+
 
 def load_settings() -> Settings:
     return Settings()  # type: ignore[call-arg]  # values come from the environment

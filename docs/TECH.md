@@ -9,12 +9,12 @@ Status values: `Unverified`, `Verified`, `Failed (using fallback)`.
 |---|---|---|---|---|---|---|
 | Python 3.10+ | Everything | 1 | ? | `python --version` works (3.10.11 found) | Verified | `uv` can install a newer Python |
 | uv | Project and dependency management | 1 | ? | `uv --version` works (0.11.26 found) | Verified | pip + venv |
-| MySQL 8 | Storage (required, only database available) | 1 | ? | Can connect and create a table | Unverified | None, it's a requirement |
-| Docker | Running MySQL (and later the worker) locally | 1 | ? | `docker --version` works (29.9.2 found); still need to run a MySQL container | Unverified | Install MySQL directly on Windows |
+| MySQL 8 | Storage (required, only database available) | 1 | ? | Connected as `mergeready_admin` and found the `mergeready` database | Verified (mysql:8.4 in Docker, host port 3307) | None, it's a requirement |
+| Docker | Runs MySQL locally (and later the analyzer sandbox) | 1 | no (learning) | `docker compose up -d` starts MySQL and the healthcheck passes | Verified (29.9.2) | Install MySQL directly on Windows |
 | GitHub App | Auth, reading PRs, creating Check Runs | 1 | ? | App registered on personal account, private key generated, installed on a test repo | Unverified | Personal access token (polling only, no Check Runs) |
 | GitHub REST API | Listing repos and PRs, reading diffs | 1 | ? | Fetch an installation token, then list PRs from the test repo | Unverified | None |
 | httpx (async) | HTTP client for the GitHub API | 1 | ? | Installed and one real call made | Unverified | requests (sync) |
-| pydantic-settings | Config from environment variables | 1 | ? | Installed and loads a `.env` | Unverified | Plain `os.environ` |
+| pydantic-settings | Config from environment variables | 1 | ? | Installed and loads a `.env` | Verified | Plain `os.environ` |
 | SQLAlchemy + Alembic | DB access and migrations | 1 | ? | Migration runs against local MySQL | Unverified | Raw SQL files with a PyMySQL/aiomysql driver |
 | pytest | Tests | 1 | ? | Runs one test | Unverified | unittest |
 | Redis | Job queue | 4 | ? | Not needed until Phase 4 | Not needed yet | Decide in Phase 4: MySQL-backed queue |

@@ -10,7 +10,7 @@ Goal: the service detects open PRs and stores their details.
 |---|---|---|---|
 | 1.0 | Register GitHub App (no webhook; permissions: Contents read, Pull requests read/write, Checks read/write, Metadata read). Generate private key, note App ID, install on a test repo. | GitHub App | App ID and `.pem` exist locally (not committed), App shows as installed on the test repo |
 | 1.1 | Project skeleton: `uv` project, config from env, `.env.example`, logging | uv, pydantic-settings | `uv run` prints config and a log line |
-| 1.2 | MySQL up locally in Docker, and a connection check | Docker, MySQL | A script connects and runs `SELECT 1` |
+| 1.2 | MySQL 8.4 in Docker (host port 3307; a root user plus an app user `mergeready_admin`), and a connection check | Docker, MySQL | A script connects and runs `SELECT 1` |
 | 1.3 | Schema and first migration: `repos`, `pull_requests`, `runs` (`UNIQUE(repo_id, pr_number, head_sha)`) | SQLAlchemy, Alembic | Migration applies and rolls back cleanly |
 | 1.4 | GitHub auth: sign App JWT, exchange for installation token, cache until near expiry | GitHub App, httpx | A script prints the installation token's expiry time |
 | 1.5 | List repos the App is installed on | GitHub REST API | Script prints the test repo's name |
@@ -28,6 +28,7 @@ Decisions made for Phase 1 (change any of them if you disagree):
 - Poll every repo the App is installed on. Scope is controlled in GitHub by choosing "selected repositories" at install time.
 - Default interval 60 seconds, configurable.
 - Draft PRs are skipped until marked ready for review.
+- MySQL runs in Docker on host port 3307 (3306 is used by a local MySQL install). The app connects as `mergeready_admin`; root is for admin only.
 - No Redis and no separate worker: one polling process plus MySQL.
 
 ## Phase 2: Diff ingestion
@@ -51,5 +52,6 @@ To be broken down later.
 |---|---|
 | 1.0 | Done (App ID, client ID and .pem obtained; installation on test repo to be confirmed by 1.4) |
 | 1.1 | Done |
-| 1.2 | Not started (next) |
-| 1.3 to 1.12 | Not started |
+| 1.2 | Done |
+| 1.3 | Not started (next) |
+| 1.4 to 1.12 | Not started |

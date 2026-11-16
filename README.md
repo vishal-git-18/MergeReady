@@ -34,6 +34,8 @@ Early development. Phase 1 in progress; see the roadmap for the current feature.
 
 ```
 uv sync
-cp .env.example .env   # then fill in GITHUB_APP_ID and place your .pem at the path given
+cp .env.example .env   # then fill in GITHUB_APP_ID, MYSQL_PASSWORD, MYSQL_ROOT_PASSWORD, and place your .pem at the path given
+docker compose up -d   # starts MySQL in Docker on localhost:3307
+uv run python -m mergeready.db_check   # verifies the DB connection
 uv run mergeready
 ```
