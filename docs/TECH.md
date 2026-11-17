@@ -15,7 +15,7 @@ Status values: `Unverified`, `Verified`, `Failed (using fallback)`.
 | GitHub REST API | Listing repos and PRs, reading diffs | 1 | ? | Fetch an installation token, then list PRs from the test repo | Unverified | None |
 | httpx (async) | HTTP client for the GitHub API | 1 | ? | Installed and one real call made | Unverified | requests (sync) |
 | pydantic-settings | Config from environment variables | 1 | ? | Installed and loads a `.env` | Verified | Plain `os.environ` |
-| SQLAlchemy + Alembic | DB access and migrations | 1 | ? | Migration runs against local MySQL | Unverified | Raw SQL files with a PyMySQL/aiomysql driver |
+| SQLAlchemy + Alembic | DB access (models, sessions) and schema migrations | 1 | no (learning) | Migration applies, rolls back, and re-applies against Docker MySQL | Verified (SQLAlchemy 2.1, Alembic 1.20, PyMySQL driver) | Raw SQL files with PyMySQL |
 | pytest | Tests | 1 | ? | Runs one test | Unverified | unittest |
 | Redis | Job queue | 4 | ? | Not needed until Phase 4 | Not needed yet | Decide in Phase 4: MySQL-backed queue |
 | Static analyzers (ruff, bandit, eslint, semgrep, gitleaks) | Phase 3 findings | 3 | ? | Check each is installable on Windows/Docker | Not needed yet | Drop or swap per tool |
@@ -26,3 +26,10 @@ Status values: `Unverified`, `Verified`, `Failed (using fallback)`.
 
 - Redis is dropped from Phase 1. Nothing in Phase 1 needs a queue.
 - Phase 1 is a single polling process plus MySQL. The `worker` container from the original plan is not needed yet.
+
+## Database workflow (SQLAlchemy + Alembic)
+
+- Tables are defined as Python classes in `src/mergeready/models.py`.
+- After changing a model: `uv run alembic revision --autogenerate -m "what changed"`, **review the generated file in `migrations/versions/`**, then `uv run alembic upgrade head`.
+- Undo the last migration: `uv run alembic downgrade -1`.
+- MySQL cannot roll back schema changes (DDL) inside a transaction, so a migration that fails halfway can leave the schema partly changed. Keep migrations small.

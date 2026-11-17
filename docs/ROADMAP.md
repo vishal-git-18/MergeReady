@@ -53,5 +53,6 @@ To be broken down later.
 | 1.0 | Done (App ID, client ID and .pem obtained; installation on test repo to be confirmed by 1.4) |
 | 1.1 | Done |
 | 1.2 | Done |
-| 1.3 | Not started (next) |
-| 1.4 to 1.12 | Not started |
+| 1.3 | Done |
+| 1.4 | Not started (next) |
+| 1.5 to 1.12 | Not started |

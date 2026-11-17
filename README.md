@@ -37,5 +37,6 @@ uv sync
 cp .env.example .env   # then fill in GITHUB_APP_ID, MYSQL_PASSWORD, MYSQL_ROOT_PASSWORD, and place your .pem at the path given
 docker compose up -d   # starts MySQL in Docker on localhost:3307
 uv run python -m mergeready.db_check   # verifies the DB connection
+uv run alembic upgrade head   # creates/updates the tables
 uv run mergeready
 ```
