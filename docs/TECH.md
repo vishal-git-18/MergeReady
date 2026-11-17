@@ -11,12 +11,13 @@ Status values: `Unverified`, `Verified`, `Failed (using fallback)`.
 | uv | Project and dependency management | 1 | ? | `uv --version` works (0.11.26 found) | Verified | pip + venv |
 | MySQL 8 | Storage (required, only database available) | 1 | ? | Connected as `mergeready_admin` and found the `mergeready` database | Verified (mysql:8.4 in Docker, host port 3307) | None, it's a requirement |
 | Docker | Runs MySQL locally (and later the analyzer sandbox) | 1 | no (learning) | `docker compose up -d` starts MySQL and the healthcheck passes | Verified (29.9.2) | Install MySQL directly on Windows |
-| GitHub App | Auth, reading PRs, creating Check Runs | 1 | ? | App registered on personal account, private key generated, installed on a test repo | Unverified | Personal access token (polling only, no Check Runs) |
-| GitHub REST API | Listing repos and PRs, reading diffs | 1 | ? | Fetch an installation token, then list PRs from the test repo | Unverified | None |
-| httpx (async) | HTTP client for the GitHub API | 1 | ? | Installed and one real call made | Unverified | requests (sync) |
+| GitHub App | Auth, reading PRs, creating Check Runs | 1 | yes | App JWT accepted by GitHub; installation token fetched for the test account | Verified (installed on account VR5233) | Personal access token (polling only, no Check Runs) |
+| GitHub REST API | Listing repos and PRs, reading diffs | 1 | ? | Fetch an installation token, then list PRs from the test repo | Partly verified (app/installations and access_tokens work; repo and PR endpoints come in 1.5 and 1.6) | None |
+| httpx (sync) | HTTP client for the GitHub API | 1 | ? | Real calls to api.github.com succeed | Verified (0.28.1). Using the sync client: the poller is one sequential loop, so async adds complexity with no benefit | requests |
 | pydantic-settings | Config from environment variables | 1 | ? | Installed and loads a `.env` | Verified | Plain `os.environ` |
 | SQLAlchemy + Alembic | DB access (models, sessions) and schema migrations | 1 | no (learning) | Migration applies, rolls back, and re-applies against Docker MySQL | Verified (SQLAlchemy 2.1, Alembic 1.20, PyMySQL driver) | Raw SQL files with PyMySQL |
 | pytest | Tests | 1 | ? | Runs one test | Unverified | unittest |
+| PyJWT + cryptography | Sign the App JWT (RS256) with the .pem | 1 | ? | Signed JWT accepted by GitHub | Verified | None needed |
 | Redis | Job queue | 4 | ? | Not needed until Phase 4 | Not needed yet | Decide in Phase 4: MySQL-backed queue |
 | Static analyzers (ruff, bandit, eslint, semgrep, gitleaks) | Phase 3 findings | 3 | ? | Check each is installable on Windows/Docker | Not needed yet | Drop or swap per tool |
 | LLM API (Anthropic) | Phase 4 review passes | 4 | ? | API key obtained and one call made | Not needed yet | Decide in Phase 4 |

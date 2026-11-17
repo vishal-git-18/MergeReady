@@ -38,5 +38,6 @@ cp .env.example .env   # then fill in GITHUB_APP_ID, MYSQL_PASSWORD, MYSQL_ROOT_
 docker compose up -d   # starts MySQL in Docker on localhost:3307
 uv run python -m mergeready.db_check   # verifies the DB connection
 uv run alembic upgrade head   # creates/updates the tables
+uv run python -m mergeready.auth_check   # verifies GitHub App authentication
 uv run mergeready
 ```
