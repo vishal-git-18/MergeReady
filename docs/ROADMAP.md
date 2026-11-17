@@ -55,5 +55,6 @@ To be broken down later.
 | 1.2 | Done |
 | 1.3 | Done |
 | 1.4 | Done |
-| 1.5 | Not started (next) |
-| 1.6 to 1.12 | Not started |
+| 1.5 | Done |
+| 1.6 | Not started (next) |
+| 1.7 to 1.12 | Not started |

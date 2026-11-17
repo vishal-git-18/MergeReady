@@ -39,5 +39,6 @@ docker compose up -d   # starts MySQL in Docker on localhost:3307
 uv run python -m mergeready.db_check   # verifies the DB connection
 uv run alembic upgrade head   # creates/updates the tables
 uv run python -m mergeready.auth_check   # verifies GitHub App authentication
+uv run python -m mergeready.repos_check   # lists repos the App can access
 uv run mergeready
 ```
