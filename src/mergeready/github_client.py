@@ -20,6 +20,32 @@ class RepoInfo:
     full_name: str
 
 
+@dataclass
+class PullRequestInfo:
+    number: int
+    title: str
+    author: str
+    base_ref: str  # branch being merged into
+    head_ref: str  # branch with the changes
+    head_sha: str  # latest commit on the head branch
+    state: str  # "open" or "closed"
+    draft: bool
+
+
+def _parse_pr(raw: dict[str, Any]) -> PullRequestInfo:
+    return PullRequestInfo(
+        number=raw["number"],
+        title=raw["title"],
+        # user is null if the account was deleted; keep a placeholder instead of crashing
+        author=(raw.get("user") or {}).get("login", "ghost"),
+        base_ref=raw["base"]["ref"],
+        head_ref=raw["head"]["ref"],
+        head_sha=raw["head"]["sha"],
+        state=raw["state"],
+        draft=bool(raw.get("draft", False)),
+    )
+
+
 class GitHubClient:
     def __init__(
         self,
@@ -66,3 +92,13 @@ class GitHubClient:
                     )
                 )
         return repos
+
+    def list_open_prs(self, installation_id: int, full_name: str) -> list[PullRequestInfo]:
+        """All open PRs of a repo ("owner/name"). The list endpoint already includes
+        title, author, branches, head SHA and draft flag, so no per-PR call is needed."""
+        prs: list[PullRequestInfo] = []
+        for page in self._paginate(
+            installation_id, f"/repos/{full_name}/pulls", {"state": "open"}
+        ):
+            prs.extend(_parse_pr(raw) for raw in page.json())
+        return prs
