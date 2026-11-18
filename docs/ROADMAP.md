@@ -57,5 +57,6 @@ To be broken down later.
 | 1.4 | Done |
 | 1.5 | Done |
 | 1.6 | Done |
-| 1.7 | Not started (next) |
-| 1.8 to 1.12 | Not started |
+| 1.7 | Done (PR upsert verified with synthetic data; live PR check pending an open PR) |
+| 1.8 | Not started (next) |
+| 1.9 to 1.12 | Not started |
