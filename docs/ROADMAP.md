@@ -59,6 +59,7 @@ To be broken down later.
 | 1.6 | Done |
 | 1.7 | Done (PR upsert verified with synthetic data; live PR check pending an open PR) |
 | 1.8 | Done (verified live) |
-| 1.9 | Done (superseded and reopen verified; live PR-close check pending) |
-| 1.10 | Not started (next) |
-| 1.11 to 1.12 | Not started |
+| 1.9 | Done |
+| 1.10 | Done |
+| 1.11 | Not started (next) |
+| 1.12 | Not started |

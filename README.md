@@ -42,5 +42,5 @@ uv run python -m mergeready.auth_check   # verifies GitHub App authentication
 uv run python -m mergeready.repos_check   # lists repos the App can access
 uv run python -m mergeready.prs_check   # lists open PRs on those repos
 uv run python -m mergeready.sync_check   # one pass: GitHub -> MySQL
-uv run mergeready
+uv run mergeready   # starts the poller; Ctrl+C to stop
 ```
