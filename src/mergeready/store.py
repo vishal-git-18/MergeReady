@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from mergeready.github_client import PullRequestInfo, RepoInfo
-from mergeready.models import PullRequest, Repo
+from mergeready.models import RUN_QUEUED, PullRequest, Repo, Run
 
 
 @dataclass
@@ -68,3 +68,26 @@ def upsert_pr(session: Session, repo_id: int, info: PullRequestInfo) -> PrUpsert
     pr.draft = info.draft
     session.flush()
     return PrUpsertResult(pr, is_new=False, sha_changed=sha_changed)
+
+
+def ensure_run(session: Session, repo_id: int, pr: PullRequest) -> bool:
+    """Make sure an open, non-draft PR has a run for its current head commit.
+
+    Returns True if a new queued run was created. Rule instead of "react to events":
+    this also handles a draft being marked ready (no new SHA, but now reviewable),
+    and polls we missed. UNIQUE(repo_id, pr_number, head_sha) is the safety net.
+    """
+    if pr.state != "open" or pr.draft:
+        return False
+    existing = session.scalar(
+        select(Run.id).where(
+            Run.repo_id == repo_id,
+            Run.pr_number == pr.number,
+            Run.head_sha == pr.head_sha,
+        )
+    )
+    if existing is not None:
+        return False
+    session.add(Run(repo_id=repo_id, pr_number=pr.number, head_sha=pr.head_sha, status=RUN_QUEUED))
+    session.flush()
+    return True

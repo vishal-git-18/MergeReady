@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from mergeready.github_auth import GitHubAuth
 from mergeready.github_client import GitHubClient
-from mergeready.store import upsert_pr, upsert_repo
+from mergeready.store import ensure_run, upsert_pr, upsert_repo
 
 log = logging.getLogger(__name__)
 
@@ -18,6 +18,8 @@ class SyncSummary:
     prs_seen: int = 0
     prs_new: int = 0
     prs_sha_changed: int = 0
+    prs_draft: int = 0
+    runs_created: int = 0
 
 
 def sync_once(
@@ -36,5 +38,7 @@ def sync_once(
                     summary.prs_seen += 1
                     summary.prs_new += result.is_new
                     summary.prs_sha_changed += result.sha_changed
+                    summary.prs_draft += result.pr.draft
+                    summary.runs_created += ensure_run(session, repo.id, result.pr)
     log.info("Sync done: %s", summary)
     return summary
