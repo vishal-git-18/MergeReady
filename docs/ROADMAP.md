@@ -17,7 +17,7 @@ Goal: the service detects open PRs and stores their details.
 | 1.6 | List open PRs for a repo, with pagination | GitHub REST API | Script prints the open PRs on the test repo |
 | 1.7 | Store repos and PRs in MySQL (upsert) | MySQL | Rows appear, and running twice creates no duplicates |
 | 1.8 | Create a `queued` run for every open, non-draft PR that has no run for its current head SHA (covers new PRs, new pushes, and drafts marked ready) | MySQL | New PR and new push each add one run; re-poll adds none |
-| 1.9 | Handle closed PRs: mark closed, cancel pending runs | MySQL | Closing a PR cancels its queued run |
+| 1.9 | Handle closed PRs (mark closed, cancel queued runs) and cancel queued runs superseded by a newer push; requeue when a PR becomes reviewable again | MySQL | Closing a PR cancels its queued run; a new push cancels the older queued run |
 | 1.10 | Poll loop with a configurable interval (default 60s) | none new | Process polls repeatedly and survives a GitHub error |
 | 1.11 | ETag conditional requests, rate-limit headers, retry with backoff | GitHub REST API | A second poll gets 304 responses; rate-limit remaining is logged |
 | 1.12 | Tests with mocked GitHub responses: new PR, new push, draft, closed, duplicate poll | pytest | Tests pass |
@@ -58,6 +58,7 @@ To be broken down later.
 | 1.5 | Done |
 | 1.6 | Done |
 | 1.7 | Done (PR upsert verified with synthetic data; live PR check pending an open PR) |
-| 1.8 | Done (verified with synthetic scenarios and the real draft PR; live non-draft check pending) |
-| 1.9 | Not started (next) |
-| 1.10 to 1.12 | Not started |
+| 1.8 | Done (verified live) |
+| 1.9 | Done (superseded and reopen verified; live PR-close check pending) |
+| 1.10 | Not started (next) |
+| 1.11 to 1.12 | Not started |

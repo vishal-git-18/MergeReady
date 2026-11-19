@@ -2,11 +2,11 @@
 
 from dataclasses import dataclass
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from mergeready.github_client import PullRequestInfo, RepoInfo
-from mergeready.models import RUN_QUEUED, PullRequest, Repo, Run
+from mergeready.models import RUN_CANCELLED, RUN_QUEUED, PullRequest, Repo, Run
 
 
 @dataclass
@@ -70,24 +70,65 @@ def upsert_pr(session: Session, repo_id: int, info: PullRequestInfo) -> PrUpsert
     return PrUpsertResult(pr, is_new=False, sha_changed=sha_changed)
 
 
-def ensure_run(session: Session, repo_id: int, pr: PullRequest) -> bool:
-    """Make sure an open, non-draft PR has a run for its current head commit.
+def cancel_invalid_queued_runs(session: Session, repo_id: int, pr: PullRequest) -> int:
+    """Cancel queued runs that no longer make sense. Returns how many were cancelled.
 
-    Returns True if a new queued run was created. Rule instead of "react to events":
-    this also handles a draft being marked ready (no new SHA, but now reviewable),
-    and polls we missed. UNIQUE(repo_id, pr_number, head_sha) is the safety net.
+    A queued run is only valid if the PR is open, not a draft, and the run is for the
+    PR's current head commit. So this handles closed PRs, superseded pushes (the newer
+    commit makes the old queued run stale), and PRs turned back into drafts.
+    Only 'queued' runs are touched; runs already in progress are left alone.
+    """
+    stmt = update(Run).where(
+        Run.repo_id == repo_id, Run.pr_number == pr.number, Run.status == RUN_QUEUED
+    )
+    if pr.state == "open" and not pr.draft:
+        stmt = stmt.where(Run.head_sha != pr.head_sha)  # keep the run for the current commit
+    return session.execute(stmt.values(status=RUN_CANCELLED)).rowcount
+
+
+def ensure_run(session: Session, repo_id: int, pr: PullRequest) -> bool:
+    """Make sure an open, non-draft PR has a queued run for its current head commit.
+
+    Returns True if a run was created (or a cancelled one requeued). Rule instead of
+    "react to events": this also handles a draft being marked ready (no new SHA, but now
+    reviewable), a closed PR being reopened, and polls we missed.
+    UNIQUE(repo_id, pr_number, head_sha) is the safety net.
     """
     if pr.state != "open" or pr.draft:
         return False
-    existing = session.scalar(
-        select(Run.id).where(
+    run = session.scalar(
+        select(Run).where(
             Run.repo_id == repo_id,
             Run.pr_number == pr.number,
             Run.head_sha == pr.head_sha,
         )
     )
-    if existing is not None:
-        return False
-    session.add(Run(repo_id=repo_id, pr_number=pr.number, head_sha=pr.head_sha, status=RUN_QUEUED))
+    if run is None:
+        session.add(
+            Run(repo_id=repo_id, pr_number=pr.number, head_sha=pr.head_sha, status=RUN_QUEUED)
+        )
+        session.flush()
+        return True
+    if run.status == RUN_CANCELLED:
+        run.status = RUN_QUEUED  # PR became reviewable again at the same commit
+        session.flush()
+        return True
+    return False  # queued, running, succeeded or failed: nothing to do
+
+
+def close_missing_prs(
+    session: Session, repo_id: int, open_numbers: set[int]
+) -> list[PullRequest]:
+    """Mark PRs we stored as open, but GitHub no longer lists as open, as closed.
+
+    Only call this after successfully fetching the repo's COMPLETE open-PR list.
+    Note: closed and merged PRs both end up as 'closed' here.
+    """
+    stored_open = session.scalars(
+        select(PullRequest).where(PullRequest.repo_id == repo_id, PullRequest.state == "open")
+    )
+    closed = [pr for pr in stored_open if pr.number not in open_numbers]
+    for pr in closed:
+        pr.state = "closed"
     session.flush()
-    return True
+    return closed

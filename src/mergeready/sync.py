@@ -7,7 +7,13 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from mergeready.github_auth import GitHubAuth
 from mergeready.github_client import GitHubClient
-from mergeready.store import ensure_run, upsert_pr, upsert_repo
+from mergeready.store import (
+    cancel_invalid_queued_runs,
+    close_missing_prs,
+    ensure_run,
+    upsert_pr,
+    upsert_repo,
+)
 
 log = logging.getLogger(__name__)
 
@@ -20,6 +26,8 @@ class SyncSummary:
     prs_sha_changed: int = 0
     prs_draft: int = 0
     runs_created: int = 0
+    prs_closed: int = 0
+    runs_cancelled: int = 0
 
 
 def sync_once(
@@ -39,6 +47,13 @@ def sync_once(
                     summary.prs_new += result.is_new
                     summary.prs_sha_changed += result.sha_changed
                     summary.prs_draft += result.pr.draft
+                    summary.runs_cancelled += cancel_invalid_queued_runs(session, repo.id, result.pr)
                     summary.runs_created += ensure_run(session, repo.id, result.pr)
+                # PRs that were open before but are missing from GitHub's open list are closed
+                for closed_pr in close_missing_prs(session, repo.id, {p.number for p in prs}):
+                    summary.prs_closed += 1
+                    summary.runs_cancelled += cancel_invalid_queued_runs(
+                        session, repo.id, closed_pr
+                    )
     log.info("Sync done: %s", summary)
     return summary
