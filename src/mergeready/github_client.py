@@ -55,6 +55,11 @@ class GitHubClient:
     ) -> None:
         self._auth = auth
         self._client = client or httpx.Client(base_url=base_url, timeout=15)
+        # ETag cache: request URL -> (etag, last 200 response). In memory only, so the
+        # first poll after a restart is always a full fetch.
+        self._etag_cache: dict[str, tuple[str, httpx.Response]] = {}
+        self.requests_made = 0  # counters, read by the sync summary
+        self.not_modified = 0  # how many of them were free 304s
 
     def _headers(self, installation_id: int) -> dict[str, str]:
         token = self._auth.get_installation_token(installation_id).token
@@ -64,6 +69,31 @@ class GitHubClient:
             "X-GitHub-Api-Version": "2022-11-28",
         }
 
+    def _get(
+        self, installation_id: int, url: str, params: dict[str, Any] | None = None
+    ) -> httpx.Response:
+        """GET with ETag caching. Returns the fresh response, or the cached one on a 304.
+
+        A 304 Not Modified means "unchanged since the ETag you sent"; GitHub does not
+        count it against the rate limit.
+        """
+        headers = self._headers(installation_id)
+        key = f"{installation_id}:{self._client.build_request('GET', url, params=params).url}"
+        cached = self._etag_cache.get(key)
+        if cached:
+            headers["If-None-Match"] = cached[0]
+
+        resp = self._client.get(url, headers=headers, params=params)
+        self.requests_made += 1
+
+        if resp.status_code == 304 and cached:
+            self.not_modified += 1
+            return cached[1]
+        resp.raise_for_status()
+        if etag := resp.headers.get("etag"):
+            self._etag_cache[key] = (etag, resp)
+        return resp
+
     def _paginate(
         self, installation_id: int, path: str, params: dict[str, Any] | None = None
     ) -> Iterator[httpx.Response]:
@@ -71,8 +101,7 @@ class GitHubClient:
         params = {"per_page": 100, **(params or {})}
         url: str | None = path
         while url:
-            resp = self._client.get(url, headers=self._headers(installation_id), params=params)
-            resp.raise_for_status()
+            resp = self._get(installation_id, url, params)
             yield resp
             # GitHub returns the full URL of the next page in the Link header.
             url = resp.links.get("next", {}).get("url")

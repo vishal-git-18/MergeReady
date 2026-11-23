@@ -16,7 +16,7 @@ Status values: `Unverified`, `Verified`, `Failed (using fallback)`.
 | httpx (sync) | HTTP client for the GitHub API | 1 | ? | Real calls to api.github.com succeed | Verified (0.28.1). Using the sync client: the poller is one sequential loop, so async adds complexity with no benefit | requests |
 | pydantic-settings | Config from environment variables | 1 | ? | Installed and loads a `.env` | Verified | Plain `os.environ` |
 | SQLAlchemy + Alembic | DB access (models, sessions) and schema migrations | 1 | no (learning) | Migration applies, rolls back, and re-applies against Docker MySQL | Verified (SQLAlchemy 2.1, Alembic 1.20, PyMySQL driver) | Raw SQL files with PyMySQL |
-| pytest | Tests | 1 | ? | Runs one test | Unverified | unittest |
+| pytest | Tests | 1 | ? | Runs one test | Verified (9.2.0; ETag tests run against a mocked GitHub via httpx.MockTransport) | unittest |
 | PyJWT + cryptography | Sign the App JWT (RS256) with the .pem | 1 | ? | Signed JWT accepted by GitHub | Verified | None needed |
 | Redis | Job queue | 4 | ? | Not needed until Phase 4 | Not needed yet | Decide in Phase 4: MySQL-backed queue |
 | Static analyzers (ruff, bandit, eslint, semgrep, gitleaks) | Phase 3 findings | 3 | ? | Check each is installable on Windows/Docker | Not needed yet | Drop or swap per tool |

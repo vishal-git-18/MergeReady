@@ -28,12 +28,15 @@ class SyncSummary:
     runs_created: int = 0
     prs_closed: int = 0
     runs_cancelled: int = 0
+    api_requests: int = 0
+    not_modified: int = 0  # of api_requests, how many were free 304s
 
 
 def sync_once(
     auth: GitHubAuth, client: GitHubClient, session_factory: sessionmaker[Session]
 ) -> SyncSummary:
     summary = SyncSummary()
+    requests_before, not_modified_before = client.requests_made, client.not_modified
     for inst in auth.list_installations():
         for repo_info in client.list_repos(inst.id):
             prs = client.list_open_prs(inst.id, repo_info.full_name)
@@ -55,5 +58,7 @@ def sync_once(
                     summary.runs_cancelled += cancel_invalid_queued_runs(
                         session, repo.id, closed_pr
                     )
+    summary.api_requests = client.requests_made - requests_before
+    summary.not_modified = client.not_modified - not_modified_before
     log.info("Sync done: %s", summary)
     return summary

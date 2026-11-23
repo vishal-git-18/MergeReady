@@ -19,7 +19,7 @@ Goal: the service detects open PRs and stores their details.
 | 1.8 | Create a `queued` run for every open, non-draft PR that has no run for its current head SHA (covers new PRs, new pushes, and drafts marked ready) | MySQL | New PR and new push each add one run; re-poll adds none |
 | 1.9 | Handle closed PRs (mark closed, cancel queued runs) and cancel queued runs superseded by a newer push; requeue when a PR becomes reviewable again | MySQL | Closing a PR cancels its queued run; a new push cancels the older queued run |
 | 1.10 | Poll loop with a configurable interval (default 60s) | none new | Process polls repeatedly and survives a GitHub error |
-| 1.11 | ETag conditional requests, rate-limit headers, retry with backoff | GitHub REST API | A second poll gets 304 responses; rate-limit remaining is logged |
+| 1.11 | In three steps: (1) ETag conditional requests, (2) rate-limit headers: log remaining budget and pause when exhausted, (3) retry with backoff on 5xx and network errors | GitHub REST API | A second poll gets 304 responses; rate-limit remaining is logged |
 | 1.12 | Tests with mocked GitHub responses: new PR, new push, draft, closed, duplicate poll | pytest | Tests pass |
 
 Phase 1 exit: push to a PR on the test repo, and a `queued` run appears in MySQL within one poll interval. Re-polling creates no duplicates.
@@ -61,5 +61,5 @@ To be broken down later.
 | 1.8 | Done (verified live) |
 | 1.9 | Done |
 | 1.10 | Done |
-| 1.11 | Not started (next) |
+| 1.11 | In progress: step 1/3 ETag caching done. Next: rate-limit handling, then retry with backoff |
 | 1.12 | Not started |
