@@ -15,7 +15,7 @@ class FakeAuth:
 
 def make_client(handler) -> GitHubClient:
     http = httpx.Client(base_url="https://api.test", transport=httpx.MockTransport(handler))
-    return GitHubClient(FakeAuth(), client=http)  # type: ignore[arg-type]
+    return GitHubClient(FakeAuth(), client=http, sleep=lambda s: None)  # type: ignore[arg-type]
 
 
 def test_second_request_is_conditional_and_304_returns_cached_data():

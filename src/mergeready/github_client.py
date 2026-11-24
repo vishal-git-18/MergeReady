@@ -2,13 +2,14 @@
 
 import logging
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from typing import Any
 
 import httpx
 
 from mergeready.github_auth import GITHUB_API, GitHubAuth
+from mergeready.http_retry import send_with_retry
 
 log = logging.getLogger(__name__)
 
@@ -108,8 +109,10 @@ class GitHubClient:
         auth: GitHubAuth,
         client: httpx.Client | None = None,
         base_url: str = GITHUB_API,
+        sleep: Callable[[float], None] = time.sleep,  # replaced in tests so they don't wait
     ) -> None:
         self._auth = auth
+        self._sleep = sleep
         self._client = client or httpx.Client(base_url=base_url, timeout=15)
         # ETag cache: request URL -> (etag, last 200 response). In memory only, so the
         # first poll after a restart is always a full fetch.
@@ -141,7 +144,11 @@ class GitHubClient:
         if cached:
             headers["If-None-Match"] = cached[0]
 
-        resp = self._client.get(url, headers=headers, params=params)
+        resp = send_with_retry(
+            lambda: self._client.get(url, headers=headers, params=params),
+            sleep=self._sleep,
+            what=f"GET {url}",
+        )
         self.requests_made += 1
         rate = _parse_rate_limit(resp)  # present on every response, 304s included
         if rate:

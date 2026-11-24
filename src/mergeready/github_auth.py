@@ -8,11 +8,14 @@ Two steps:
 
 import logging
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
 import httpx
 import jwt
+
+from mergeready.http_retry import send_with_retry
 
 log = logging.getLogger(__name__)
 
@@ -50,7 +53,9 @@ class GitHubAuth:
         private_key: str,
         client: httpx.Client | None = None,
         base_url: str = GITHUB_API,
+        sleep: Callable[[float], None] = time.sleep,
     ) -> None:
+        self._sleep = sleep
         self._app_id = app_id
         self._private_key = private_key
         self._client = client or httpx.Client(base_url=base_url, timeout=15)
@@ -64,7 +69,11 @@ class GitHubAuth:
         }
 
     def list_installations(self) -> list[Installation]:
-        resp = self._client.get("/app/installations", headers=self._app_headers())
+        resp = send_with_retry(
+            lambda: self._client.get("/app/installations", headers=self._app_headers()),
+            sleep=self._sleep,
+            what="GET /app/installations",
+        )
         resp.raise_for_status()
         return [Installation(id=i["id"], account=i["account"]["login"]) for i in resp.json()]
 
@@ -74,9 +83,13 @@ class GitHubAuth:
         if cached and self._seconds_left(cached) > REFRESH_MARGIN_SECONDS:
             return cached
 
-        resp = self._client.post(
-            f"/app/installations/{installation_id}/access_tokens",
-            headers=self._app_headers(),
+        resp = send_with_retry(
+            lambda: self._client.post(
+                f"/app/installations/{installation_id}/access_tokens",
+                headers=self._app_headers(),
+            ),
+            sleep=self._sleep,
+            what="POST access_tokens",
         )
         resp.raise_for_status()
         data = resp.json()

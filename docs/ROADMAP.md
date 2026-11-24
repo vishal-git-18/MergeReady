@@ -61,5 +61,5 @@ To be broken down later.
 | 1.8 | Done (verified live) |
 | 1.9 | Done |
 | 1.10 | Done |
-| 1.11 | In progress: steps 1 (ETag) and 2 (rate limits) done. Next: step 3, retry with backoff |
-| 1.12 | Not started |
+| 1.11 | Done |
+| 1.12 | Not started (next; client tests for ETag, rate limits and retries already exist from 1.11) |

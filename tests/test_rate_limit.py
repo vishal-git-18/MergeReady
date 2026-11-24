@@ -18,7 +18,7 @@ class FakeAuth:
 
 def make_client(handler) -> GitHubClient:
     http = httpx.Client(base_url="https://api.test", transport=httpx.MockTransport(handler))
-    return GitHubClient(FakeAuth(), client=http)  # type: ignore[arg-type]
+    return GitHubClient(FakeAuth(), client=http, sleep=lambda s: None)  # type: ignore[arg-type]
 
 
 def rl_headers(remaining: int, reset_in: float = 600, limit: int = 5000) -> dict[str, str]:
