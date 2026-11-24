@@ -20,7 +20,7 @@ Goal: the service detects open PRs and stores their details.
 | 1.9 | Handle closed PRs (mark closed, cancel queued runs) and cancel queued runs superseded by a newer push; requeue when a PR becomes reviewable again | MySQL | Closing a PR cancels its queued run; a new push cancels the older queued run |
 | 1.10 | Poll loop with a configurable interval (default 60s) | none new | Process polls repeatedly and survives a GitHub error |
 | 1.11 | In three steps: (1) ETag conditional requests, (2) rate-limit headers: log remaining budget and pause when exhausted, (3) retry with backoff on 5xx and network errors | GitHub REST API | A second poll gets 304 responses; rate-limit remaining is logged |
-| 1.12 | Tests with mocked GitHub responses: new PR, new push, draft, closed, duplicate poll | pytest | Tests pass |
+| 1.12 | Tests with a fake GitHub (ETag, pagination, errors) against a separate real MySQL test database: new PR, new push, draft, closed, duplicate poll, plus failure and edge cases | pytest | Tests pass |
 
 Phase 1 exit: push to a PR on the test repo, and a `queued` run appears in MySQL within one poll interval. Re-polling creates no duplicates.
 
@@ -48,6 +48,8 @@ To be broken down later.
 
 ## Status
 
+Phase 1 features are all built. Remaining: the Phase 1 exit check (see above), then breaking down Phase 2.
+
 | Feature | Status |
 |---|---|
 | 1.0 | Done (App ID, client ID and .pem obtained; installation on test repo to be confirmed by 1.4) |
@@ -62,4 +64,4 @@ To be broken down later.
 | 1.9 | Done |
 | 1.10 | Done |
 | 1.11 | Done |
-| 1.12 | Not started (next; client tests for ETag, rate limits and retries already exist from 1.11) |
+| 1.12 | Done |

@@ -34,3 +34,19 @@ Status values: `Unverified`, `Verified`, `Failed (using fallback)`.
 - After changing a model: `uv run alembic revision --autogenerate -m "what changed"`, **review the generated file in `migrations/versions/`**, then `uv run alembic upgrade head`.
 - Undo the last migration: `uv run alembic downgrade -1`.
 - MySQL cannot roll back schema changes (DDL) inside a transaction, so a migration that fails halfway can leave the schema partly changed. Keep migrations small.
+
+## Running the tests
+
+`uv run pytest` runs everything (about 3 seconds).
+
+- Client tests (ETag, rate limits, retries) use `httpx.MockTransport`; no network or database.
+- Sync tests run the real `sync_once` against a scriptable fake GitHub (`tests/fake_github.py`) and a real MySQL.
+- They use a **separate database `mergeready_test`** in the same Docker MySQL, created and cleared automatically. Your dev data in `mergeready` is never touched (the fixtures refuse to clear any database whose name does not end in `_test`).
+- One-time setup, in PowerShell (the app user needs rights on the test database):
+
+```powershell
+"GRANT ALL ON mergeready_test.* TO 'mergeready_admin'@'%';" | docker exec -i mergeready-mysql sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysql -uroot'
+```
+
+- If MySQL is not running, the database tests are skipped (with a message). Any other setup problem, such as the missing grant, fails loudly.
+- If you ever reset the MySQL volume (`docker compose down -v`), run the grant again.
