@@ -1,6 +1,7 @@
 """Thin client for the GitHub REST API, authenticated as an App installation."""
 
 import logging
+import time
 from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Any
@@ -10,6 +11,61 @@ import httpx
 from mergeready.github_auth import GITHUB_API, GitHubAuth
 
 log = logging.getLogger(__name__)
+
+
+# Stop sending requests when this few remain in the hourly budget (until it resets).
+MIN_REMAINING = 10
+# GitHub asks clients to wait at least a minute after a secondary rate limit.
+SECONDARY_LIMIT_WAIT_SECONDS = 60
+
+
+@dataclass
+class RateLimit:
+    limit: int
+    remaining: int
+    reset_at: float  # unix time when the budget refills
+
+
+class RateLimited(Exception):
+    """GitHub says (or we know) we are out of budget. Wait retry_after seconds, then retry."""
+
+    def __init__(self, retry_after: float, reason: str) -> None:
+        super().__init__(f"rate limited: {reason}; retry in {retry_after:.0f}s")
+        self.retry_after = retry_after
+        self.reason = reason
+
+
+def _parse_rate_limit(resp: httpx.Response) -> RateLimit | None:
+    h = resp.headers
+    try:
+        return RateLimit(
+            limit=int(h["x-ratelimit-limit"]),
+            remaining=int(h["x-ratelimit-remaining"]),
+            reset_at=float(h["x-ratelimit-reset"]),
+        )
+    except (KeyError, ValueError):
+        return None
+
+
+def _rate_limit_wait(resp: httpx.Response, rate: RateLimit | None) -> tuple[float, str] | None:
+    """If this error response is a rate limit, return (seconds to wait, reason). Else None.
+
+    Not every 403 is a rate limit (a missing permission is also a 403), so be specific.
+    """
+    if resp.status_code not in (403, 429):
+        return None
+    if "retry-after" in resp.headers:
+        try:
+            return float(resp.headers["retry-after"]), "retry-after header"
+        except ValueError:
+            pass
+    if rate is not None and rate.remaining == 0:
+        return max(rate.reset_at - time.time(), 1.0) + 1, "hourly budget exhausted"
+    if "rate limit" in resp.text.lower():  # secondary limits come without useful headers
+        return SECONDARY_LIMIT_WAIT_SECONDS, "secondary rate limit"
+    if resp.status_code == 429:
+        return SECONDARY_LIMIT_WAIT_SECONDS, "HTTP 429"
+    return None
 
 
 @dataclass
@@ -58,6 +114,7 @@ class GitHubClient:
         # ETag cache: request URL -> (etag, last 200 response). In memory only, so the
         # first poll after a restart is always a full fetch.
         self._etag_cache: dict[str, tuple[str, httpx.Response]] = {}
+        self._rate: dict[int, RateLimit] = {}  # latest rate-limit state per installation
         self.requests_made = 0  # counters, read by the sync summary
         self.not_modified = 0  # how many of them were free 304s
 
@@ -77,6 +134,7 @@ class GitHubClient:
         A 304 Not Modified means "unchanged since the ETag you sent"; GitHub does not
         count it against the rate limit.
         """
+        self._raise_if_budget_exhausted(installation_id)
         headers = self._headers(installation_id)
         key = f"{installation_id}:{self._client.build_request('GET', url, params=params).url}"
         cached = self._etag_cache.get(key)
@@ -85,6 +143,12 @@ class GitHubClient:
 
         resp = self._client.get(url, headers=headers, params=params)
         self.requests_made += 1
+        rate = _parse_rate_limit(resp)  # present on every response, 304s included
+        if rate:
+            self._rate[installation_id] = rate
+            log.debug("Rate limit: %d/%d remaining", rate.remaining, rate.limit)
+        if wait := _rate_limit_wait(resp, rate):
+            raise RateLimited(*wait)
 
         if resp.status_code == 304 and cached:
             self.not_modified += 1
@@ -93,6 +157,20 @@ class GitHubClient:
         if etag := resp.headers.get("etag"):
             self._etag_cache[key] = (etag, resp)
         return resp
+
+    def _raise_if_budget_exhausted(self, installation_id: int) -> None:
+        """Don't even send the request if we already know the budget is (nearly) gone."""
+        rate = self._rate.get(installation_id)
+        if rate and rate.remaining <= MIN_REMAINING and rate.reset_at > time.time():
+            raise RateLimited(
+                rate.reset_at - time.time() + 1,
+                f"only {rate.remaining}/{rate.limit} requests left",
+            )
+
+    @property
+    def lowest_remaining(self) -> int | None:
+        """Smallest remaining budget seen across installations (for logging)."""
+        return min((r.remaining for r in self._rate.values()), default=None)
 
     def _paginate(
         self, installation_id: int, path: str, params: dict[str, Any] | None = None

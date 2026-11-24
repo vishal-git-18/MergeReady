@@ -30,6 +30,7 @@ class SyncSummary:
     runs_cancelled: int = 0
     api_requests: int = 0
     not_modified: int = 0  # of api_requests, how many were free 304s
+    rate_remaining: int | None = None  # GitHub requests left in this hour's budget
 
 
 def sync_once(
@@ -60,5 +61,6 @@ def sync_once(
                     )
     summary.api_requests = client.requests_made - requests_before
     summary.not_modified = client.not_modified - not_modified_before
+    summary.rate_remaining = client.lowest_remaining
     log.info("Sync done: %s", summary)
     return summary
