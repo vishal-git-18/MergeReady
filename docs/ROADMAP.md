@@ -32,7 +32,30 @@ Decisions made for Phase 1 (change any of them if you disagree):
 - No Redis and no separate worker: one polling process plus MySQL.
 
 ## Phase 2: Diff ingestion
-To be broken down when Phase 1 is done. Scope: fetch files and patches, parse hunks into line ranges, handle renames, deletions, binary and generated files, and post a basic Check Run summary.
+
+Goal: for each queued run, know exactly which files and which lines the PR changed, and prove the write path by posting a basic Check Run ("N files, M lines") on the PR.
+
+What GitHub gives us (verified on real PRs): `GET /pulls/{n}/files` returns, per file, `filename`, `status`, `additions`, `deletions`, `changes` and `patch`. The patch contains only the hunks (`@@ -56,5 +56,6 @@ ...`), with no `diff --git` file header. Statuses seen so far are `added` and `modified`; per GitHub's docs there are also `removed`, `renamed` (with `previous_filename`), `copied`, `changed` and `unchanged`. `patch` is omitted for binary files and for very large diffs. Limits: 100 files per page and at most 3000 files per PR. The App's installation already has `checks: write`, `contents: read` and `pull_requests: write`.
+
+| # | Feature | Needs | Done when |
+|---|---|---|---|
+| 2.0 | Access check: installation permissions and the files endpoint | GitHub REST API | Done: permissions confirmed, real PR files read |
+| 2.1 | Fetch a PR's changed files (all pages, ETag-cached) into a `ChangedFile` type | GitHub REST API | Script prints the files of a real PR; test with a fake of 120 files across 2 pages |
+| 2.2 | Hunk parser: patch text to hunks and the new-file line ranges that were added or changed (pure function, no I/O) | none new | Tests pass on tricky fixtures: several hunks, `@@ -1 +1 @@` without lengths, `\ No newline at end of file`, deleted lines only, a content line that starts with `---`, CRLF |
+| 2.3 | Classify files: added, removed, renamed, binary or no patch; skip lockfiles and generated files, recording a skip reason | none new | Tests pass for each status and each skip pattern |
+| 2.4 | Assemble a `PullRequestDiff`: reviewable files with changed line ranges, skipped files with reasons, totals | none new | Script prints a real PR's diff summary; totals match GitHub's additions and deletions |
+| 2.5 | Store per-run file stats (no patch text) in a new `run_files` table | SQLAlchemy, Alembic | Migration applies and rolls back; ingesting the same run twice leaves one set of rows |
+| 2.6 | Create a Check Run on a PR's head commit (a standalone script, run by hand) | GitHub Checks API | The check appears on the test PR on GitHub |
+| 2.7 | Run processor: after each sync, take queued runs one at a time (claim, ingest the diff, post the Check Run, mark done or failed) | MySQL, GitHub Checks API | Push to the test PR: within one poll interval the Check Run "N files, M lines" appears; re-polling posts no second check |
+
+Not built in Phase 2 (decision proposed, please confirm): the original plan had a fallback to a local `git diff` for files with no `patch`. That needs a checkout of the repo at the head commit, which is exactly what Phase 3 builds (a sandboxed shallow checkout). I recommend building the fallback there, and in Phase 2 recording such files as skipped with the reason "patch unavailable". Nothing is lost: the information is stored, and the files can be picked up later.
+
+Decisions proposed for Phase 2 (change any of them if you disagree):
+- The parser is our own small function, not a library. GitHub sends bare hunks without file headers, which diff libraries expect, and the format is simple enough to understand and test completely.
+- Files skipped by default: lockfiles (`package-lock.json`, `yarn.lock`, `pnpm-lock.yaml`, `uv.lock`, `poetry.lock`, `Cargo.lock` and similar), minified files (`*.min.js`, `*.min.css`), source maps, and common generated or vendored paths (`dist/`, `build/`, `node_modules/`, `vendor/`, `*.pb.go`). A `.mergeready.yml` to customize this arrives in Phase 5.
+- The Check Run uses the conclusion `neutral`, so it can never block a merge.
+- A PR with more than 3000 files is recorded as "too large" for now. Chunking is Phase 6.
+- Run statuses in Phase 2: `queued` to `running` to `succeeded` or `failed`. Later phases add their stages inside `running`.
 
 ## Phase 3: Static analysis
 To be broken down later. Scope: sandboxed checkout at head SHA, run analyzers, normalize to a `Finding` schema, filter to changed lines, report as annotations.
@@ -48,7 +71,7 @@ To be broken down later.
 
 ## Status
 
-Phase 1 features are all built. Remaining: the Phase 1 exit check (see above), then breaking down Phase 2.
+Phase 1 is complete: all features built, and the exit check was verified by hand. Phase 2 is broken down above and starts at 2.1, pending your confirmation of the proposed decisions.
 
 | Feature | Status |
 |---|---|
@@ -59,9 +82,12 @@ Phase 1 features are all built. Remaining: the Phase 1 exit check (see above), t
 | 1.4 | Done |
 | 1.5 | Done |
 | 1.6 | Done |
-| 1.7 | Done (PR upsert verified with synthetic data; live PR check pending an open PR) |
+| 1.7 | Done |
 | 1.8 | Done (verified live) |
 | 1.9 | Done |
 | 1.10 | Done |
 | 1.11 | Done |
 | 1.12 | Done |
+| 2.0 | Done |
+| 2.1 | Not started (next) |
+| 2.2 to 2.7 | Not started |

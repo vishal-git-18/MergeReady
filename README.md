@@ -28,7 +28,7 @@ An automated pull request reviewer. It polls GitHub for open PRs, reads the diff
 
 ## Status
 
-Early development. Phase 1 in progress; see the roadmap for the current feature.
+Phase 1 (connect to GitHub, poll PRs, queue a run per push) is complete. Phase 2 (diff ingestion) is planned; see the roadmap for the current feature.
 
 ## Setup
 
